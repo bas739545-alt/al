@@ -1,295 +1,2122 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#0b1220">
-  <meta name="description" content="WORLD PULSE — منصة للبحث ومتابعة الأخبار العالمية من مصادر صحفية متعددة.">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#08111f">
+  <meta name="description" content="WORLD PULSE - منصة لمتابعة الأخبار العالمية من مصادر متعددة.">
   <title>WORLD PULSE | نبض العالم</title>
+
+  <!--
+    WORLD PULSE
+    Single-file news dashboard.
+    Frontend: HTML5, CSS3, Vanilla JavaScript.
+    News provider: GDELT DOC API.
+    Local persistence: localStorage.
+    No fake global visitor or follower counters are displayed.
+  -->
+
   <style>
-    :root{--bg:#08111f;--panel:#101d30;--panel2:#14243a;--line:#263750;--text:#edf4ff;--muted:#9db0c9;--accent:#55d6be;--accent2:#70a7ff;--danger:#ff7e89;--shadow:0 18px 50px #0005}
-    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(900px 500px at 85% -10%,#1b4160 0%,transparent 65%),var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif;line-height:1.65}
-    button,input,select{font:inherit}button{cursor:pointer}.wrap{width:min(1200px,calc(100% - 32px));margin:auto}
-    .topbar{border-bottom:1px solid var(--line);background:#08111fdd;backdrop-filter:blur(14px);position:sticky;top:0;z-index:20}
-    .nav{min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:18px}
-    .brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--text)}.logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;color:#071522;font-weight:900;font-size:20px;box-shadow:0 8px 25px #55d6be33}
-    .brand strong{display:block;font-size:17px;letter-spacing:1.5px}.brand small{color:var(--muted);font-size:11px}
-    .navlinks{display:flex;gap:8px;align-items:center}.navlinks a{color:var(--muted);text-decoration:none;padding:9px 12px;border-radius:10px;font-size:13px}.navlinks a:hover{background:var(--panel2);color:var(--text)}
-    .live{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}.dot{width:8px;height:8px;background:#5ee0a0;border-radius:50%;box-shadow:0 0 0 5px #5ee0a01b}
-    .hero{padding:48px 0 28px;display:grid;grid-template-columns:1.2fr .8fr;gap:28px;align-items:center}.eyebrow{color:var(--accent);font-size:12px;font-weight:bold;letter-spacing:1px}.hero h1{font-size:clamp(32px,5vw,54px);line-height:1.18;margin:12px 0}.hero h1 span{color:var(--accent)}.hero p{color:var(--muted);max-width:650px;margin:0 0 22px}.hero-art{min-height:220px;border:1px solid #36516d;border-radius:24px;background:linear-gradient(140deg,#17334c,#102238 55%,#172d43);position:relative;overflow:hidden;display:grid;place-items:center;box-shadow:var(--shadow)}
-    .globe{width:155px;height:155px;border:1px solid #65e0d088;border-radius:50%;background:radial-gradient(circle at 35% 30%,#a7fff0,#3f9eaa 28%,#173e5d 65%,#0c1c31);box-shadow:0 0 65px #55d6be55;position:relative}.globe:before,.globe:after{content:"";position:absolute;inset:15px 35px;border:1px solid #b7fff777;border-radius:50%}.globe:after{inset:40px 5px;border-radius:50%;transform:rotate(-28deg)}.orbit{position:absolute;width:220px;height:75px;border:1px solid #8ddbd477;border-radius:50%;transform:rotate(-22deg)}
-    .searchbox{display:flex;gap:9px;background:#fff;padding:7px;border-radius:15px;max-width:720px;box-shadow:var(--shadow)}.searchbox input{border:0;outline:0;flex:1;min-width:0;padding:11px 13px;color:#142033;background:transparent}.primary{border:0;background:linear-gradient(135deg,#55d6be,#70a7ff);color:#071522;padding:10px 22px;border-radius:11px;font-weight:800}.primary:hover{filter:brightness(1.08)}
-    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:12px 0 28px}.stat{background:linear-gradient(145deg,var(--panel),#0e1a2a);border:1px solid var(--line);border-radius:16px;padding:15px 17px}.stat b{font-size:23px;display:block}.stat span{color:var(--muted);font-size:12px}
-    .section-head{display:flex;justify-content:space-between;align-items:end;gap:15px;margin:34px 0 15px}.section-head h2{font-size:21px;margin:0}.section-head p{color:var(--muted);font-size:12px;margin:4px 0 0}
-    .filters{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}.chip{border:1px solid var(--line);background:var(--panel);color:var(--muted);padding:8px 14px;border-radius:999px;font-size:12px}.chip.active,.chip:hover{background:#173b47;color:var(--accent);border-color:#367f79}
-    .toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.toolbar select{background:var(--panel);color:var(--text);border:1px solid var(--line);padding:9px 12px;border-radius:10px;outline:none}
-    .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.card{background:linear-gradient(155deg,#13243a,#0e1a2b);border:1px solid var(--line);border-radius:17px;overflow:hidden;display:flex;flex-direction:column;min-height:240px;transition:.2s}.card:hover{transform:translateY(-3px);border-color:#47718e;box-shadow:var(--shadow)}.card-top{padding:16px 16px 0;display:flex;justify-content:space-between;gap:10px;align-items:center}.source{font-size:11px;color:var(--accent);font-weight:bold;overflow-wrap:anywhere}.time{font-size:10px;color:var(--muted);white-space:nowrap}.card h3{font-size:16px;line-height:1.55;margin:13px 16px 8px}.card h3 a{color:var(--text);text-decoration:none}.card h3 a:hover{color:var(--accent)}.card-meta{margin:auto 16px 0;padding:12px 0 15px;border-top:1px solid #263750;display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--muted);font-size:11px}.actions{display:flex;gap:7px}.iconbtn{border:1px solid var(--line);background:#172941;color:var(--muted);border-radius:9px;padding:5px 9px;font-size:12px}.iconbtn.saved{color:var(--accent);border-color:#367f79}
-    .status{padding:24px;text-align:center;color:var(--muted);background:var(--panel);border:1px dashed var(--line);border-radius:16px;grid-column:1/-1}.status.error{color:#ffb4bb;border-color:#84434d}.hidden{display:none!important}
-    .two-col{display:grid;grid-template-columns:1fr 310px;gap:22px;align-items:start}.sidebox{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:17px;margin-bottom:15px}.sidebox h3{font-size:15px;margin:0 0 12px}.source-list{display:flex;flex-wrap:wrap;gap:7px}.source-tag{font-size:11px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;color:var(--muted)}
-    .saved-list{display:grid;gap:10px}.saved-item{font-size:12px;padding-bottom:10px;border-bottom:1px solid var(--line)}.saved-item a{color:var(--text);text-decoration:none}.saved-item small{display:block;color:var(--muted)}
-    .notice{background:#132a36;border:1px solid #285a61;color:#bdece5;border-radius:13px;padding:13px 15px;font-size:12px;margin:20px 0}.footer{margin-top:55px;border-top:1px solid var(--line);padding:25px 0 35px;color:var(--muted);font-size:12px}.footer a{color:var(--accent)}
-    .loadmore{display:block;margin:22px auto 0}.small-muted{font-size:11px;color:var(--muted)}.mobile-menu{display:none}
-    @media(max-width:900px){.hero{grid-template-columns:1fr}.hero-art{min-height:175px}.two-col{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-    @media(max-width:600px){.wrap{width:min(100% - 22px,1200px)}.nav{min-height:65px}.navlinks{display:none}.hero{padding:32px 0 18px}.hero-art{min-height:145px}.globe{width:115px;height:115px}.stats{gap:7px}.stat{padding:11px}.stat b{font-size:18px}.stat span{font-size:10px}.grid{grid-template-columns:1fr}.section-head{align-items:start;flex-direction:column}.searchbox{gap:3px}.searchbox input{padding:9px 7px;font-size:13px}.primary{padding:9px 13px;font-size:12px}.side{display:block}}
+    :root {
+      --bg: #07111f;
+      --bg-soft: #0b1728;
+      --panel: #101e31;
+      --panel-2: #14253b;
+      --panel-hover: #1a304b;
+      --text: #edf4ff;
+      --muted: #9aabc2;
+      --muted-2: #71839c;
+      --line: rgba(167, 190, 220, .15);
+      --accent: #55d6c2;
+      --accent-2: #4da9ff;
+      --danger: #ff7188;
+      --warning: #ffc66d;
+      --success: #55d69e;
+      --shadow: 0 18px 50px rgba(0, 0, 0, .25);
+      --radius: 20px;
+      --radius-sm: 13px;
+      --content: 1280px;
+      color-scheme: dark;
+    }
+
+    body.light {
+      --bg: #f3f6fb;
+      --bg-soft: #eaf0f8;
+      --panel: #ffffff;
+      --panel-2: #f5f8fc;
+      --panel-hover: #eaf2fb;
+      --text: #172338;
+      --muted: #596b83;
+      --muted-2: #7a8ba0;
+      --line: rgba(40, 65, 95, .15);
+      --accent: #087f79;
+      --accent-2: #176ec1;
+      --danger: #c53b57;
+      --warning: #9b6500;
+      --success: #16794f;
+      --shadow: 0 18px 50px rgba(30, 50, 80, .10);
+      color-scheme: light;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 10% 0%, rgba(77, 169, 255, .10), transparent 30%),
+        radial-gradient(circle at 90% 15%, rgba(85, 214, 194, .08), transparent 28%),
+        var(--bg);
+      color: var(--text);
+      font-family: Tahoma, Arial, sans-serif;
+      line-height: 1.7;
+      transition: background .2s ease, color .2s ease;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    a:focus-visible {
+      outline: 3px solid var(--accent-2);
+      outline-offset: 3px;
+    }
+
+    .app-shell {
+      width: min(100% - 28px, var(--content));
+      margin: 0 auto;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(18px);
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .topbar-inner {
+      min-height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 190px;
+    }
+
+    .brand-mark {
+      width: 46px;
+      height: 46px;
+      display: grid;
+      place-items: center;
+      border-radius: 15px;
+      color: #06131d;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      font-weight: 900;
+      font-size: 22px;
+      box-shadow: 0 8px 25px rgba(77, 169, 255, .22);
+    }
+
+    .brand-name {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: 2px;
+      font-weight: 900;
+      direction: ltr;
+      text-align: right;
+    }
+
+    .brand-tagline {
+      margin: -3px 0 0;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .icon-button,
+    .button {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--panel);
+      color: var(--text);
+      min-height: 42px;
+      padding: 8px 13px;
+      transition: .18s ease;
+    }
+
+    .icon-button {
+      width: 42px;
+      padding: 0;
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+    }
+
+    .button:hover,
+    .icon-button:hover {
+      transform: translateY(-1px);
+      background: var(--panel-hover);
+      border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+    }
+
+    .button.primary {
+      background: linear-gradient(135deg, var(--accent), #39a9bd);
+      color: #06131d;
+      border: 0;
+      font-weight: 800;
+    }
+
+    .button.danger {
+      color: var(--danger);
+    }
+
+    .button:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .live-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .live-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 0 5px color-mix(in srgb, var(--success) 15%, transparent);
+    }
+
+    .hero {
+      padding: 38px 0 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(250px, .7fr);
+      gap: 18px;
+    }
+
+    .hero-main {
+      min-height: 245px;
+      border: 1px solid var(--line);
+      border-radius: 26px;
+      padding: clamp(22px, 4vw, 38px);
+      background:
+        linear-gradient(110deg, rgba(5, 15, 28, .93), rgba(8, 32, 50, .78)),
+        radial-gradient(circle at 80% 20%, rgba(85, 214, 194, .3), transparent 40%);
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    body.light .hero-main {
+      background:
+        linear-gradient(110deg, rgba(226, 241, 250, .97), rgba(219, 240, 240, .85)),
+        radial-gradient(circle at 80% 20%, rgba(85, 214, 194, .3), transparent 40%);
+    }
+
+    .hero-main::after {
+      content: "WORLD";
+      position: absolute;
+      left: -15px;
+      bottom: -55px;
+      font-size: clamp(70px, 14vw, 170px);
+      font-weight: 900;
+      letter-spacing: -8px;
+      color: rgba(255, 255, 255, .035);
+      pointer-events: none;
+      direction: ltr;
+    }
+
+    .eyebrow {
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+
+    .hero h1 {
+      margin: 12px 0;
+      max-width: 700px;
+      font-size: clamp(28px, 5vw, 48px);
+      line-height: 1.25;
+    }
+
+    .hero p {
+      color: var(--muted);
+      max-width: 650px;
+      margin: 0;
+    }
+
+    .hero-side {
+      display: grid;
+      gap: 14px;
+    }
+
+    .stat-card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .stat-value {
+      display: block;
+      margin-top: 5px;
+      font-size: 27px;
+      font-weight: 900;
+      direction: ltr;
+      text-align: right;
+    }
+
+    .stat-note {
+      color: var(--muted-2);
+      font-size: 11px;
+    }
+
+    .notice {
+      border: 1px solid color-mix(in srgb, var(--warning) 35%, var(--line));
+      background: color-mix(in srgb, var(--warning) 8%, var(--panel));
+      color: var(--muted);
+      border-radius: var(--radius-sm);
+      padding: 13px 16px;
+      font-size: 12px;
+      margin-bottom: 22px;
+    }
+
+    .notice strong {
+      color: var(--warning);
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      gap: 10px;
+      margin: 18px 0;
+    }
+
+    .search-wrap {
+      position: relative;
+    }
+
+    .search-wrap input {
+      width: 100%;
+      min-height: 50px;
+      border-radius: 15px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--text);
+      padding: 10px 48px 10px 15px;
+    }
+
+    .search-symbol {
+      position: absolute;
+      right: 17px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin: 16px 0 25px;
+    }
+
+    .filter-chip {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 8px 15px;
+      font-size: 12px;
+      transition: .18s ease;
+    }
+
+    .filter-chip.active {
+      color: #07151d;
+      background: var(--accent);
+      border-color: var(--accent);
+      font-weight: 800;
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 15px;
+      margin: 28px 0 15px;
+    }
+
+    .section-heading h2 {
+      margin: 0;
+      font-size: clamp(20px, 3vw, 27px);
+    }
+
+    .section-heading p {
+      color: var(--muted);
+      font-size: 12px;
+      margin: 3px 0 0;
+    }
+
+    .feed-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 285px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .news-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .news-card {
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--panel);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform .18s ease, border-color .18s ease;
+    }
+
+    .news-card:hover {
+      transform: translateY(-3px);
+      border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+    }
+
+    .news-card-top {
+      padding: 16px 16px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .source-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 75%;
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 800;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .source-pill::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex: 0 0 auto;
+    }
+
+    .news-date {
+      color: var(--muted-2);
+      font-size: 10px;
+      white-space: nowrap;
+    }
+
+    .news-card h3 {
+      padding: 0 16px;
+      margin: 5px 0 12px;
+      font-size: 16px;
+      line-height: 1.6;
+    }
+
+    .news-card h3 a:hover {
+      color: var(--accent);
+    }
+
+    .news-description {
+      color: var(--muted);
+      padding: 0 16px;
+      margin: 0 0 16px;
+      font-size: 12px;
+      line-height: 1.8;
+    }
+
+    .news-card-footer {
+      margin-top: auto;
+      padding: 12px 16px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .news-card-footer a {
+      color: var(--accent-2);
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .mini-action {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: var(--panel-2);
+      color: var(--muted);
+    }
+
+    .mini-action.saved {
+      color: var(--warning);
+      border-color: var(--warning);
+    }
+
+    .sidebar {
+      display: grid;
+      gap: 14px;
+    }
+
+    .side-panel {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      border-radius: var(--radius);
+      padding: 17px;
+    }
+
+    .side-panel h3 {
+      margin: 0 0 12px;
+      font-size: 15px;
+    }
+
+    .source-list,
+    .popular-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .source-item,
+    .popular-item {
+      width: 100%;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      background: var(--panel-2);
+      color: var(--muted);
+      padding: 9px 10px;
+      text-align: right;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .source-item:hover,
+    .popular-item:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .source-item.active {
+      color: var(--accent);
+      border-color: color-mix(in srgb, var(--accent) 50%, var(--line));
+    }
+
+    .source-count {
+      color: var(--muted-2);
+      font-size: 10px;
+    }
+
+    .status-box {
+      border: 1px dashed var(--line);
+      border-radius: 16px;
+      padding: 25px 18px;
+      text-align: center;
+      color: var(--muted);
+      background: var(--panel);
+      grid-column: 1 / -1;
+    }
+
+    .status-box.error {
+      color: var(--danger);
+      border-color: color-mix(in srgb, var(--danger) 55%, var(--line));
+    }
+
+    .status-box strong {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .status-box button {
+      margin-top: 12px;
+    }
+
+    .spinner {
+      width: 25px;
+      height: 25px;
+      border: 3px solid var(--line);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      display: inline-block;
+      animation: spin .8s linear infinite;
+      margin-bottom: 10px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .load-more-wrap {
+      text-align: center;
+      padding: 20px 0 35px;
+    }
+
+    .lower-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin: 20px 0 45px;
+    }
+
+    .lower-card {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .lower-card h3 {
+      margin: 0 0 8px;
+      font-size: 14px;
+    }
+
+    .lower-card p {
+      color: var(--muted);
+      font-size: 11px;
+      margin: 0;
+    }
+
+    .footer {
+      border-top: 1px solid var(--line);
+      padding: 24px 0 35px;
+      color: var(--muted-2);
+      font-size: 11px;
+    }
+
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .footer a:hover {
+      color: var(--accent);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(0, 0, 0, .65);
+      backdrop-filter: blur(6px);
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: min(100%, 560px);
+      max-height: min(85vh, 720px);
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      padding: 22px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 19px;
+    }
+
+    .modal-content {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .modal-content ul {
+      padding-right: 20px;
+    }
+
+    .settings-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .settings-row:last-child {
+      border-bottom: 0;
+    }
+
+    .toast-area {
+      position: fixed;
+      left: 18px;
+      bottom: 18px;
+      z-index: 80;
+      display: grid;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      max-width: min(90vw, 360px);
+      padding: 12px 15px;
+      border-radius: 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      color: var(--text);
+      font-size: 12px;
+      animation: toast-in .2s ease;
+    }
+
+    @keyframes toast-in {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    .ltr {
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+
+    @media (max-width: 900px) {
+      .feed-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .hero {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-side {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .app-shell {
+        width: min(100% - 20px, var(--content));
+      }
+
+      .topbar-inner {
+        min-height: 65px;
+      }
+
+      .brand {
+        min-width: 0;
+      }
+
+      .brand-tagline {
+        display: none;
+      }
+
+      .brand-name {
+        font-size: 15px;
+      }
+
+      .live-indicator {
+        display: none;
+      }
+
+      .hero {
+        padding-top: 20px;
+      }
+
+      .hero-main {
+        min-height: 225px;
+      }
+
+      .hero-side {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .stat-card {
+        padding: 14px;
+      }
+
+      .stat-value {
+        font-size: 22px;
+      }
+
+      .toolbar {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .search-wrap {
+        grid-column: 1 / -1;
+      }
+
+      .toolbar .button {
+        width: 100%;
+      }
+
+      .news-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        grid-template-columns: 1fr;
+      }
+
+      .lower-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .section-heading {
+        align-items: start;
+        flex-direction: column;
+      }
+
+      .footer-inner {
+        align-items: start;
+        flex-direction: column;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+      }
+    }
   </style>
 </head>
+
 <body>
-<header class="topbar">
-  <div class="wrap nav">
-    <a class="brand" href="#" aria-label="الصفحة الرئيسية">
-      <span class="logo">W</span><span><strong>WORLD PULSE</strong><small>نبض العالم · الأخبار بلا حدود</small></span>
-    </a>
-    <nav class="navlinks"><a href="#latest">آخر الأخبار</a><a href="#search">البحث</a><a href="#saved">المحفوظات</a><a href="#about">عن المنصة</a></nav>
-    <div class="live"><i class="dot"></i><span>تغطية عالمية مباشرة</span></div>
-  </div>
-</header>
+  <header class="topbar">
+    <div class="app-shell topbar-inner">
+      <a class="brand" href="#" aria-label="العودة إلى الصفحة الرئيسية">
+        <span class="brand-mark">W</span>
+        <span>
+          <p class="brand-name">WORLD PULSE</p>
+          <p class="brand-tagline">نبض العالم · الأخبار بلا حدود</p>
+        </span>
+      </a>
 
-<main class="wrap">
-  <section class="hero">
-    <div>
-      <div class="eyebrow">WORLD NEWS · LIVE DISCOVERY</div>
-      <h1>العالم يتغير كل لحظة.<br><span>ابقَ على اطلاع.</span></h1>
-      <p>ابحث عن التغطيات الإخبارية من مصادر دولية متعددة، واكتشف آخر المستجدات واحفظ المقالات التي تهمك في مكان واحد.</p>
-      <form class="searchbox" id="searchForm">
-        <input id="searchInput" type="search" placeholder="ابحث عن خبر أو دولة أو شخصية أو موضوع..." autocomplete="off" aria-label="البحث عن الأخبار">
-        <button class="primary" type="submit">ابحث الآن</button>
-      </form>
+      <div class="top-actions">
+        <span class="live-indicator">
+          <span class="live-dot"></span>
+          تغطية عالمية
+        </span>
+        <button class="icon-button" id="themeButton" type="button" title="تغيير المظهر" aria-label="تغيير المظهر">☼</button>
+        <button class="icon-button" id="savedButton" type="button" title="الأخبار المحفوظة" aria-label="الأخبار المحفوظة">☆</button>
+        <button class="icon-button" id="settingsButton" type="button" title="الإعدادات" aria-label="الإعدادات">⚙</button>
+      </div>
     </div>
-    <div class="hero-art" aria-hidden="true"><div class="orbit"></div><div class="globe"></div></div>
-  </section>
+  </header>
 
-  <section class="stats" aria-label="إحصائيات">
-    <div class="stat"><b id="visitCount">1</b><span>زيارات هذا المتصفح</span></div>
-    <div class="stat"><b id="savedCount">0</b><span>أخبار محفوظة على جهازك</span></div>
-    <div class="stat"><b id="resultCount">—</b><span>نتائج معروضة حالياً</span></div>
-  </section>
+  <main class="app-shell">
+    <section class="hero" aria-labelledby="heroTitle">
+      <div class="hero-main">
+        <span class="eyebrow">GLOBAL NEWS INTELLIGENCE</span>
+        <h1 id="heroTitle">العالم يتغير كل لحظة.<br>ابقَ في قلب الحدث.</h1>
+        <p>
+          تابع العناوين والتغطيات المنشورة من مصادر إخبارية متعددة،
+          وابحث حسب الموضوع أو المصدر أو الفترة الزمنية.
+        </p>
+      </div>
 
-  <div class="notice">تنبيه تحريري: يعرض الموقع روابط وعناوين من تغطيات صحفية يرصدها مشروع GDELT. لا يعني ظهور الخبر تبنّي المنصة لمضمونه، وقد تختلف صياغة العنوان أو لغة المقال بحسب المصدر.</div>
+      <div class="hero-side">
+        <div class="stat-card">
+          <span class="stat-label">الأخبار المعروضة حالياً</span>
+          <strong class="stat-value" id="visibleCount">—</strong>
+          <span class="stat-note">نتائج جلبها الموقع من المصدر</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">الأخبار المحفوظة على جهازك</span>
+          <strong class="stat-value" id="savedCount">0</strong>
+          <span class="stat-note">تُحفظ محلياً في هذا المتصفح</span>
+        </div>
+      </div>
+    </section>
 
-  <section id="latest">
-    <div class="section-head">
-      <div><h2>آخر الأخبار العالمية</h2><p id="feedSubtitle">تغطيات حديثة من مصادر حول العالم</p></div>
+    <div class="notice">
+      <strong>تنبيه تحريري:</strong>
+      يعرض الموقع روابط وعناوين من مصادر خارجية عبر GDELT.
+      لا يعني ظهور الخبر تبنّي المنصة لمضمونه، وقد تختلف صياغة العنوان أو لغة المقال بحسب المصدر.
+    </div>
+
+    <section aria-label="البحث والتصفية">
       <div class="toolbar">
-        <select id="periodSelect" aria-label="الفترة الزمنية">
-          <option value="24h">آخر 24 ساعة</option><option value="3d">آخر 3 أيام</option><option value="7d">آخر 7 أيام</option><option value="30d">آخر 30 يوماً</option>
+        <div class="search-wrap">
+          <span class="search-symbol">⌕</span>
+          <input
+            id="searchInput"
+            type="search"
+            placeholder="ابحث عن خبر أو دولة أو موضوع..."
+            autocomplete="off"
+            aria-label="البحث في الأخبار">
+        </div>
+
+        <select class="button" id="periodSelect" aria-label="الفترة الزمنية">
+          <option value="1h">آخر ساعة</option>
+          <option value="6h">آخر 6 ساعات</option>
+          <option value="24h" selected>آخر 24 ساعة</option>
+          <option value="3d">آخر 3 أيام</option>
+          <option value="7d">آخر 7 أيام</option>
+          <option value="30d">آخر 30 يوماً</option>
         </select>
-        <button class="chip" id="refreshBtn" type="button">↻ تحديث</button>
+
+        <button class="button primary" id="searchButton" type="button">بحث عن الأخبار</button>
       </div>
-    </div>
-    <div class="filters" id="categoryFilters">
-      <button class="chip active" data-query="world OR international" data-label="كل الأخبار">كل الأخبار</button>
-      <button class="chip" data-query="politics OR election OR government" data-label="سياسة">سياسة</button>
-      <button class="chip" data-query="business OR economy OR markets" data-label="اقتصاد">اقتصاد</button>
-      <button class="chip" data-query="technology OR artificial intelligence" data-label="تكنولوجيا">تكنولوجيا</button>
-      <button class="chip" data-query="science OR health OR medicine" data-label="علوم وصحة">علوم وصحة</button>
-      <button class="chip" data-query="sports OR football" data-label="رياضة">رياضة</button>
-      <button class="chip" data-query="climate OR environment" data-label="بيئة ومناخ">بيئة ومناخ</button>
-      <button class="chip" data-query="conflict OR diplomacy OR security" data-label="أمن ودبلوماسية">أمن ودبلوماسية</button>
-    </div>
-    <div class="two-col">
+
+      <div class="filters" id="categoryFilters" aria-label="تصنيفات الأخبار">
+        <button class="filter-chip active" data-query="world" data-label="كل الأخبار">كل الأخبار</button>
+        <button class="filter-chip" data-query="politics" data-label="سياسة">سياسة</button>
+        <button class="filter-chip" data-query="economy OR business" data-label="اقتصاد">اقتصاد</button>
+        <button class="filter-chip" data-query="technology OR artificial intelligence" data-label="تكنولوجيا">تكنولوجيا</button>
+        <button class="filter-chip" data-query="sports" data-label="رياضة">رياضة</button>
+        <button class="filter-chip" data-query="health OR science" data-label="علوم وصحة">علوم وصحة</button>
+        <button class="filter-chip" data-query="climate OR environment" data-label="بيئة ومناخ">بيئة ومناخ</button>
+        <button class="filter-chip" data-query="security OR conflict" data-label="أمن ونزاعات">أمن ونزاعات</button>
+        <button class="filter-chip" data-query="Iraq OR Middle East" data-label="العراق والشرق الأوسط">العراق والشرق الأوسط</button>
+      </div>
+    </section>
+
+    <section class="section-heading">
       <div>
-        <div class="grid" id="newsGrid" aria-live="polite"><div class="status">جارٍ تحميل أحدث التغطيات الإخبارية...</div></div>
-        <button class="primary loadmore hidden" id="loadMoreBtn" type="button">عرض المزيد</button>
+        <h2 id="feedTitle">آخر الأخبار العالمية</h2>
+        <p id="feedSubtitle">تغطيات حديثة من مصادر حول العالم</p>
       </div>
-      <aside class="side">
-        <div class="sidebox">
-          <h3>مصادر صحفية معروفة</h3>
-          <p class="small-muted">المصادر التي قد تظهر ضمن نتائج الرصد، بحسب توفر التغطية.</p>
-          <div class="source-list">
-            <span class="source-tag">Reuters</span><span class="source-tag">BBC</span><span class="source-tag">Associated Press</span><span class="source-tag">Al Jazeera</span><span class="source-tag">The Guardian</span><span class="source-tag">CNN</span><span class="source-tag">France 24</span><span class="source-tag">DW</span><span class="source-tag">NHK</span><span class="source-tag">وكالات وصحف أخرى</span>
+      <button class="button" id="refreshButton" type="button">↻ تحديث الأخبار</button>
+    </section>
+
+    <div class="feed-layout">
+      <section aria-label="قائمة الأخبار">
+        <div class="news-grid" id="newsGrid">
+          <div class="status-box" id="statusBox">
+            <span class="spinner" aria-hidden="true"></span>
+            <strong>جارٍ الاتصال بمصدر الأخبار...</strong>
+            يرجى الانتظار قليلاً.
           </div>
         </div>
-        <div class="sidebox" id="saved">
-          <h3>قائمة القراءة المحفوظة</h3>
-          <div class="saved-list" id="savedList"><span class="small-muted">لم تحفظ أي خبر بعد.</span></div>
-          <button class="chip" id="clearSavedBtn" type="button" style="margin-top:12px">مسح المحفوظات</button>
+
+        <div class="load-more-wrap">
+          <button class="button hidden" id="loadMoreButton" type="button">عرض المزيد من الأخبار</button>
         </div>
-        <div class="sidebox">
-          <h3>حول الأرقام</h3>
-          <p class="small-muted">عداد الزيارات هنا محلي لهذا المتصفح فقط. لإظهار عدد زوار ومتابعي الموقع عالمياً، اربط المشروع بقاعدة بيانات مثل Supabase أو Firebase.</p>
-        </div>
+      </section>
+
+      <aside class="sidebar">
+        <section class="side-panel">
+          <h3>مصادر صحفية معروفة</h3>
+          <p class="muted" style="font-size:11px;margin-top:-5px">
+            اختر نطاق مصدر للبحث عن مقالاته المتاحة في الفهرس.
+          </p>
+          <div class="source-list" id="sourceList">
+            <button class="source-item" data-domain="reuters.com">Reuters <span>↗</span></button>
+            <button class="source-item" data-domain="bbc.com">BBC <span>↗</span></button>
+            <button class="source-item" data-domain="apnews.com">Associated Press <span>↗</span></button>
+            <button class="source-item" data-domain="aljazeera.com">Al Jazeera <span>↗</span></button>
+            <button class="source-item" data-domain="theguardian.com">The Guardian <span>↗</span></button>
+            <button class="source-item" data-domain="cnn.com">CNN <span>↗</span></button>
+            <button class="source-item" data-domain="dw.com">DW <span>↗</span></button>
+            <button class="source-item" data-domain="france24.com">France 24 <span>↗</span></button>
+            <button class="source-item" data-domain="nhk.or.jp">NHK <span>↗</span></button>
+          </div>
+        </section>
+
+        <section class="side-panel">
+          <h3>أدواتك</h3>
+          <div class="source-list">
+            <button class="source-item" id="historyButton">سجل الأخبار التي فتحتها <span>›</span></button>
+            <button class="source-item" id="savedSideButton">قائمة الأخبار المحفوظة <span>›</span></button>
+            <button class="source-item" id="clearHistoryButton">مسح سجل القراءة <span>×</span></button>
+          </div>
+        </section>
+
+        <section class="side-panel">
+          <h3>إحصائيات محلية</h3>
+          <div class="settings-row">
+            <span class="muted">مرات فتح الموقع بهذا المتصفح</span>
+            <strong id="localVisits">1</strong>
+          </div>
+          <div class="settings-row">
+            <span class="muted">الأخبار التي فتحتها</span>
+            <strong id="historyCount">0</strong>
+          </div>
+          <p class="muted" style="font-size:10px;margin-bottom:0">
+            هذه أرقام محلية لهذا الجهاز فقط، وليست إحصائيات زوار الموقع عالمياً.
+          </p>
+        </section>
       </aside>
     </div>
-  </section>
 
-  <section id="search" style="margin-top:40px">
-    <div class="section-head"><div><h2>البحث المتقدم</h2><p>ابحث بكلمات مفتاحية باللغة العربية أو الإنجليزية أو باسم دولة أو مؤسسة.</p></div></div>
-    <div class="toolbar">
-      <input id="advancedInput" type="search" placeholder="مثال: climate change أو العراق أو artificial intelligence" style="flex:1;min-width:220px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:11px 13px">
-      <select id="sourceFilter" aria-label="تصفية حسب المصدر">
-        <option value="">كل المصادر</option><option value="reuters.com">Reuters</option><option value="bbc.com">BBC</option><option value="apnews.com">Associated Press</option><option value="aljazeera.com">Al Jazeera</option><option value="theguardian.com">The Guardian</option><option value="cnn.com">CNN</option><option value="france24.com">France 24</option><option value="dw.com">DW</option>
-      </select>
-      <button class="primary" id="advancedSearchBtn" type="button">بحث متقدم</button>
+    <section class="section-heading">
+      <div>
+        <h2>تجربة متابعة أكثر تنظيماً</h2>
+        <p>أدوات تساعدك على ترتيب ما تقرأه</p>
+      </div>
+    </section>
+
+    <section class="lower-grid">
+      <article class="lower-card">
+        <h3>حفظ ومراجعة</h3>
+        <p>احتفظ بالروابط المهمة في قائمة المفضلة داخل متصفحك، وارجع إليها لاحقاً.</p>
+      </article>
+      <article class="lower-card">
+        <h3>بحث حسب المصدر</h3>
+        <p>استخدم قائمة المصادر للعثور على المقالات التي ينسبها الفهرس إلى نطاق صحيفة معينة.</p>
+      </article>
+      <article class="lower-card">
+        <h3>شفافية المصادر</h3>
+        <p>كل بطاقة خبر تحتوي على رابط للمقال الأصلي حتى تتمكن من قراءة السياق الكامل.</p>
+      </article>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="app-shell footer-inner">
+      <div>
+        <strong>WORLD PULSE</strong>
+        <span> — منصة متابعة الأخبار العالمية</span>
+        <div>© <span id="currentYear"></span> WORLD PULSE</div>
+      </div>
+      <nav class="footer-links" aria-label="روابط التذييل">
+        <a href="#" id="aboutLink">حول المنصة</a>
+        <a href="#" id="privacyLink">الخصوصية</a>
+        <a href="https://www.gdeltproject.org/" target="_blank" rel="noopener noreferrer">مصدر البيانات</a>
+      </nav>
     </div>
-    <p class="small-muted" id="searchMessage" role="status"></p>
-  </section>
-</main>
+  </footer>
 
-<footer class="footer" id="about">
-  <div class="wrap">
-    <strong>WORLD PULSE — نبض العالم</strong>
-    <p>منصة لاكتشاف الأخبار والتغطيات الصحفية العالمية. جميع المقالات والحقوق تعود إلى الجهات الناشرة الأصلية.</p>
-    <p>مصدر فهرسة الأخبار: <a href="https://www.gdeltproject.org/" target="_blank" rel="noopener noreferrer">The GDELT Project</a>. افتح عنوان الخبر لقراءة التقرير كاملاً على موقع الناشر.</p>
-    <p>© <span id="year"></span> WORLD PULSE. واجهة مستقلة غير تابعة للصحف أو الوكالات المذكورة.</p>
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">الإعدادات</h2>
+        <button class="icon-button" id="closeModalButton" type="button" aria-label="إغلاق">×</button>
+      </div>
+      <div class="modal-content" id="modalContent"></div>
+    </div>
   </div>
-</footer>
 
-<script>
-(() => {
-  "use strict";
-  const API = "https://api.gdeltproject.org/api/v2/doc/doc";
-  const $ = (id) => document.getElementById(id);
-  const state = { articles: [], visible: 12, query: "world OR international", label: "كل الأخبار", loading: false, lastRequest: 0 };
-  const STORAGE = { saved: "worldPulseSaved_v1", visits: "worldPulseVisits_v1" };
+  <div class="toast-area" id="toastArea" aria-live="polite"></div>
 
-  const readJSON = (key, fallback) => {
-    try { const value = JSON.parse(localStorage.getItem(key)); return value ?? fallback; }
-    catch { return fallback; }
-  };
-  const savedArticles = () => readJSON(STORAGE.saved, []);
-  const saveArticles = (items) => { try { localStorage.setItem(STORAGE.saved, JSON.stringify(items)); } catch {} };
-  const escapeHTML = (value) => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
-  const safeURL = (value) => {
-    try { const u = new URL(value); return u.protocol === "https:" || u.protocol === "http:" ? u.href : ""; }
-    catch { return ""; }
-  };
-  const hostName = (url, fallback) => {
-    try { return new URL(url).hostname.replace(/^www\./,""); } catch { return fallback || "مصدر إخباري"; }
-  };
-  const formatDate = (raw) => {
-    if (!raw) return "وقت النشر غير متاح";
-    const s = String(raw);
-    const d = /^\d{14}$/.test(s) ? new Date(Date.UTC(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8),+s.slice(8,10),+s.slice(10,12),+s.slice(12,14))) : new Date(s);
-    return Number.isNaN(d.getTime()) ? "وقت النشر غير متاح" : new Intl.DateTimeFormat("ar-IQ",{dateStyle:"medium",timeStyle:"short"}).format(d);
-  };
-  const uniqueArticles = (items) => {
-    const seen = new Set();
-    return items.filter(a => {
-      const url = safeURL(a.url);
-      const title = String(a.title || "").trim().toLowerCase();
-      if (!url || !title || seen.has(url) || seen.has(title)) return false;
-      seen.add(url); seen.add(title); return true;
+  <script>
+    "use strict";
+
+    /* =========================================================
+       WORLD PULSE - Application configuration
+       ========================================================= */
+
+    const CONFIG = Object.freeze({
+      apiUrl: "https://api.gdeltproject.org/api/v2/doc/doc",
+      defaultQuery: "world",
+      defaultPeriod: "24h",
+      maxRecords: 75,
+      pageSize: 12,
+      requestTimeout: 18000,
+      storagePrefix: "worldPulse_",
+      requestGap: 5500
     });
-  };
-  const setStatus = (message, error = false) => {
-    $("newsGrid").innerHTML = `<div class="status ${error ? "error" : ""}">${escapeHTML(message)}</div>`;
-    $("resultCount").textContent = "0";
-    $("loadMoreBtn").classList.add("hidden");
-  };
 
-  async function fetchNews(query, period, domain = "") {
-    if (state.loading) return;
-    state.loading = true;
-    $("refreshBtn").disabled = true;
-    setStatus("جارٍ الاتصال بمصدر الأخبار...");
-    // GDELT requests should be spaced to avoid rate limiting.
-    const wait = Math.max(0, 5200 - (Date.now() - state.lastRequest));
-    if (wait) await new Promise(resolve => setTimeout(resolve, wait));
-    const finalQuery = domain ? `(${query}) domain:${domain}` : query;
-    const params = new URLSearchParams({ query: finalQuery, mode: "ArtList", format: "json", maxrecords: "75", timespan: period, sort: "DateDesc" });
-    try {
-      const response = await fetch(`${API}?${params.toString()}`, { headers: { "Accept": "application/json" } });
-      state.lastRequest = Date.now();
-      if (!response.ok) throw new Error(response.status === 429 ? "مصدر الأخبار يطلب تقليل سرعة الطلبات. انتظر عدة ثوانٍ ثم حاول مجدداً." : `تعذر جلب الأخبار (HTTP ${response.status}).`);
-      const data = await response.json();
-      if (!Array.isArray(data.articles)) throw new Error("وصل رد غير متوقع من مصدر الأخبار. حاول بكلمات بحث مختلفة.");
-      state.articles = uniqueArticles(data.articles.map(a => ({
-        title: a.title, url: a.url, domain: a.domain || hostName(a.url), date: a.seendate || a.datetime || "",
-        language: a.language || "", country: a.sourcecountry || ""
-      })));
-      state.visible = 12;
-      renderNews();
-      $("feedSubtitle").textContent = `نتائج ${state.label} · ${periodLabel(period)} · ${state.articles.length} مقالاً`;
-      $("searchMessage").textContent = domain ? `تم تقييد النتائج بالمصدر: ${domain}` : "";
-    } catch (error) {
-      setStatus(`${error.message || "حدث خطأ غير متوقع."} تحقق من اتصال الإنترنت، ثم أعد المحاولة.`, true);
-    } finally {
-      state.loading = false;
-      $("refreshBtn").disabled = false;
+    const STORAGE_KEYS = Object.freeze({
+      bookmarks: CONFIG.storagePrefix + "bookmarks",
+      history: CONFIG.storagePrefix + "history",
+      theme: CONFIG.storagePrefix + "theme",
+      visits: CONFIG.storagePrefix + "visits",
+      lastQuery: CONFIG.storagePrefix + "lastQuery",
+      lastPeriod: CONFIG.storagePrefix + "lastPeriod"
+    });
+
+    const SOURCE_NAMES = Object.freeze({
+      "reuters.com": "Reuters",
+      "bbc.com": "BBC",
+      "bbc.co.uk": "BBC",
+      "apnews.com": "Associated Press",
+      "aljazeera.com": "Al Jazeera",
+      "theguardian.com": "The Guardian",
+      "cnn.com": "CNN",
+      "dw.com": "DW",
+      "france24.com": "France 24",
+      "nhk.or.jp": "NHK"
+    });
+
+    const CATEGORY_LABELS = Object.freeze({
+      world: "كل الأخبار",
+      politics: "سياسة",
+      "economy OR business": "اقتصاد",
+      "technology OR artificial intelligence": "تكنولوجيا",
+      sports: "رياضة",
+      "health OR science": "علوم وصحة",
+      "climate OR environment": "بيئة ومناخ",
+      "security OR conflict": "أمن ونزاعات",
+      "Iraq OR Middle East": "العراق والشرق الأوسط"
+    });
+
+    /* =========================================================
+       DOM helpers and application state
+       ========================================================= */
+
+    const $ = (selector, root = document) => root.querySelector(selector);
+    const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+
+    const state = {
+      articles: [],
+      bookmarks: [],
+      history: [],
+      query: CONFIG.defaultQuery,
+      period: CONFIG.defaultPeriod,
+      label: "كل الأخبار",
+      domain: "",
+      visible: CONFIG.pageSize,
+      loading: false,
+      lastRequestAt: 0,
+      requestController: null,
+      view: "feed",
+      theme: "dark"
+    };
+
+    /* =========================================================
+       Safe local storage
+       ========================================================= */
+
+    function readStorage(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (raw === null) return fallback;
+        return JSON.parse(raw);
+      } catch (error) {
+        console.warn("تعذر قراءة التخزين المحلي:", key, error);
+        return fallback;
+      }
     }
-  }
-  const periodLabel = p => ({ "24h":"آخر 24 ساعة","3d":"آخر 3 أيام","7d":"آخر 7 أيام","30d":"آخر 30 يوماً" }[p] || p);
 
-  function renderNews() {
-    const grid = $("newsGrid");
-    $("resultCount").textContent = String(state.articles.length);
-    if (!state.articles.length) { setStatus("لم نعثر على مقالات مطابقة. جرّب كلمات أخرى أو فترة زمنية أوسع."); return; }
-    const saved = new Set(savedArticles().map(a => a.url));
-    grid.innerHTML = state.articles.slice(0,state.visible).map((a,index) => {
-      const url = safeURL(a.url);
-      const title = escapeHTML(a.title);
-      const domain = escapeHTML(a.domain || hostName(url));
-      const isSaved = saved.has(url);
-      return `<article class="card">
-        <div class="card-top"><span class="source">${domain}</span><span class="time">${escapeHTML(formatDate(a.date))}</span></div>
-        <h3><a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">${title}</a></h3>
-        <div class="card-meta"><span>${escapeHTML(a.country || "تغطية عالمية")}</span><div class="actions">
-          <button class="iconbtn ${isSaved ? "saved" : ""}" type="button" data-save="${index}" aria-label="${isSaved ? "إزالة من المحفوظات" : "حفظ الخبر"}">${isSaved ? "★ محفوظ" : "☆ حفظ"}</button>
-          <button class="iconbtn" type="button" data-copy="${index}" aria-label="نسخ رابط الخبر">نسخ الرابط</button>
-        </div></div></article>`;
-    }).join("");
-    $("loadMoreBtn").classList.toggle("hidden",state.visible >= state.articles.length);
-    grid.querySelectorAll("[data-save]").forEach(btn => btn.addEventListener("click", () => toggleSave(state.articles[Number(btn.dataset.save)])));
-    grid.querySelectorAll("[data-copy]").forEach(btn => btn.addEventListener("click", async () => {
-      const article = state.articles[Number(btn.dataset.copy)];
-      try { await navigator.clipboard.writeText(article.url); btn.textContent = "تم النسخ"; }
-      catch { btn.textContent = "انسخ من الرابط"; }
-    }));
-  }
+    function writeStorage(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+        return true;
+      } catch (error) {
+        console.warn("تعذر حفظ البيانات محلياً:", key, error);
+        showToast("تعذر الحفظ. قد تكون مساحة التخزين ممتلئة.");
+        return false;
+      }
+    }
 
-  function toggleSave(article) {
-    if (!article) return;
-    let items = savedArticles();
-    const exists = items.some(a => a.url === article.url);
-    items = exists ? items.filter(a => a.url !== article.url) : [article, ...items].slice(0,200);
-    saveArticles(items); updateSavedUI(); renderNews();
-  }
-  function updateSavedUI() {
-    const items = savedArticles();
-    $("savedCount").textContent = String(items.length);
-    $("savedList").innerHTML = items.length ? items.slice(0,12).map(a =>
-      `<div class="saved-item"><a href="${escapeHTML(safeURL(a.url))}" target="_blank" rel="noopener noreferrer">${escapeHTML(a.title)}</a><small>${escapeHTML(a.domain || hostName(a.url))}</small></div>`
-    ).join("") : '<span class="small-muted">لم تحفظ أي خبر بعد.</span>';
-  }
-  function updateVisits() {
-    // This counter is deliberately local; it is not a global site-visitor metric.
-    const count = Math.max(1, Number(localStorage.getItem(STORAGE.visits) || 0) + 1);
-    try { localStorage.setItem(STORAGE.visits, String(count)); } catch {}
-    $("visitCount").textContent = count.toLocaleString("ar-IQ");
-  }
+    function loadPersistentState() {
+      state.bookmarks = readStorage(STORAGE_KEYS.bookmarks, []);
+      state.history = readStorage(STORAGE_KEYS.history, []);
+      state.theme = readStorage(STORAGE_KEYS.theme, "dark");
+      state.query = readStorage(STORAGE_KEYS.lastQuery, CONFIG.defaultQuery);
+      state.period = readStorage(STORAGE_KEYS.lastPeriod, CONFIG.defaultPeriod);
 
-  $("searchForm").addEventListener("submit", e => {
-    e.preventDefault();
-    const q = $("searchInput").value.trim();
-    if (!q) { $("searchInput").focus(); return; }
-    state.query = q; state.label = `بحث: ${q}`;
-    $("categoryFilters").querySelectorAll(".chip").forEach(b => b.classList.remove("active"));
-    fetchNews(q,$("periodSelect").value);
-    $("latest").scrollIntoView({behavior:"smooth"});
-  });
-  $("categoryFilters").querySelectorAll("[data-query]").forEach(button => button.addEventListener("click", () => {
-    $("categoryFilters").querySelectorAll(".chip").forEach(b => b.classList.remove("active"));
-    button.classList.add("active");
-    state.query = button.dataset.query; state.label = button.dataset.label;
-    fetchNews(state.query,$("periodSelect").value);
-  }));
-  $("advancedSearchBtn").addEventListener("click", () => {
-    const q = $("advancedInput").value.trim();
-    if (!q) { $("advancedInput").focus(); $("searchMessage").textContent = "اكتب كلمة أو موضوعاً للبحث أولاً."; return; }
-    state.query = q; state.label = `بحث: ${q}`;
-    fetchNews(q,$("periodSelect").value,$("sourceFilter").value);
-    $("latest").scrollIntoView({behavior:"smooth"});
-  });
-  $("refreshBtn").addEventListener("click", () => fetchNews(state.query,$("periodSelect").value));
-  $("periodSelect").addEventListener("change", () => fetchNews(state.query,$("periodSelect").value,$("sourceFilter").value));
-  $("loadMoreBtn").addEventListener("click", () => { state.visible += 12; renderNews(); });
-  $("clearSavedBtn").addEventListener("click", () => {
-    if (confirm("هل تريد حذف جميع الأخبار المحفوظة على هذا الجهاز؟")) { saveArticles([]); updateSavedUI(); renderNews(); }
-  });
-  $("year").textContent = new Date().getFullYear();
-  updateVisits(); updateSavedUI();
-  fetchNews(state.query,"24h");
-})();
-</script>
+      if (!Array.isArray(state.bookmarks)) state.bookmarks = [];
+      if (!Array.isArray(state.history)) state.history = [];
+      if (!["dark", "light"].includes(state.theme)) state.theme = "dark";
+    }
+
+    function saveBookmarks() {
+      writeStorage(STORAGE_KEYS.bookmarks, state.bookmarks);
+      updateCounters();
+    }
+
+    function saveHistory() {
+      writeStorage(STORAGE_KEYS.history, state.history);
+      updateCounters();
+    }
+
+    /* =========================================================
+       General utilities
+       ========================================================= */
+
+    function escapeHTML(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function safeURL(value) {
+      try {
+        const url = new URL(value);
+        if (url.protocol !== "https:" && url.protocol !== "http:") return "";
+        return url.href;
+      } catch {
+        return "";
+      }
+    }
+
+    function getHost(urlValue) {
+      try {
+        return new URL(urlValue).hostname.replace(/^www\./, "");
+      } catch {
+        return "مصدر غير معروف";
+      }
+    }
+
+    function sourceName(domain, url) {
+      const host = String(domain || getHost(url)).toLowerCase().replace(/^www\./, "");
+      for (const [knownDomain, label] of Object.entries(SOURCE_NAMES)) {
+        if (host === knownDomain || host.endsWith("." + knownDomain)) return label;
+      }
+      return host || "مصدر إخباري";
+    }
+
+    function formatDate(value) {
+      if (!value) return "تاريخ غير متاح";
+      let date = null;
+
+      if (/^\d{14}$/.test(String(value))) {
+        const v = String(value);
+        date = new Date(
+          Number(v.slice(0, 4)),
+          Number(v.slice(4, 6)) - 1,
+          Number(v.slice(6, 8)),
+          Number(v.slice(8, 10)),
+          Number(v.slice(10, 12)),
+          Number(v.slice(12, 14))
+        );
+      } else {
+        date = new Date(value);
+      }
+
+      if (Number.isNaN(date.getTime())) return "تاريخ غير متاح";
+
+      return new Intl.DateTimeFormat("ar-IQ", {
+        dateStyle: "medium",
+        timeStyle: "short"
+      }).format(date);
+    }
+
+    function relativeDate(value) {
+      if (!value) return "حديثاً";
+      const date = /^\d{14}$/.test(String(value))
+        ? new Date(
+            Number(String(value).slice(0, 4)),
+            Number(String(value).slice(4, 6)) - 1,
+            Number(String(value).slice(6, 8)),
+            Number(String(value).slice(8, 10)),
+            Number(String(value).slice(10, 12)),
+            Number(String(value).slice(12, 14))
+          )
+        : new Date(value);
+
+      if (Number.isNaN(date.getTime())) return "حديثاً";
+
+      const minutes = Math.max(0, Math.floor((Date.now() - date.getTime()) / 60000));
+      if (minutes < 1) return "الآن";
+      if (minutes < 60) return `قبل ${minutes} دقيقة`;
+      const hours = Math.floor(minutes / 60);
+      if (hours < 24) return `قبل ${hours} ساعة`;
+      const days = Math.floor(hours / 24);
+      return `قبل ${days} يوم`;
+    }
+
+    function normalizeArticle(article) {
+      const title = String(article.title || "").trim();
+      const url = safeURL(article.url);
+      if (!title || !url) return null;
+
+      return {
+        id: url,
+        title,
+        url,
+        domain: article.domain || getHost(url),
+        source: sourceName(article.domain, url),
+        date: article.seendate || article.datetime || article.date || "",
+        language: article.language || "",
+        country: article.sourcecountry || ""
+      };
+    }
+
+    function uniqueArticles(items) {
+      const seen = new Set();
+      const result = [];
+
+      for (const item of items) {
+        const normalized = normalizeArticle(item);
+        if (!normalized || seen.has(normalized.id)) continue;
+        seen.add(normalized.id);
+        result.push(normalized);
+      }
+
+      return result;
+    }
+
+    function showToast(message) {
+      const area = $("#toastArea");
+      if (!area) return;
+
+      const toast = document.createElement("div");
+      toast.className = "toast";
+      toast.textContent = message;
+      area.appendChild(toast);
+
+      window.setTimeout(() => {
+        toast.remove();
+      }, 3200);
+    }
+
+    function setStatus(message, isError = false, withRetry = false) {
+      const grid = $("#newsGrid");
+      if (!grid) return;
+
+      const box = document.createElement("div");
+      box.className = "status-box" + (isError ? " error" : "");
+      box.innerHTML = `
+        <strong>${escapeHTML(isError ? "تعذر تحميل الأخبار" : "حالة الاتصال")}</strong>
+        <span>${escapeHTML(message)}</span>
+        ${withRetry ? '<br><button class="button primary" id="retryButton" type="button">إعادة المحاولة</button>' : ""}
+      `;
+
+      grid.replaceChildren(box);
+
+      const retry = $("#retryButton");
+      if (retry) retry.addEventListener("click", () => loadNews());
+    }
+
+    /* =========================================================
+       API request with timeout and useful error messages
+       ========================================================= */
+
+    async function fetchWithTimeout(url, timeoutMs) {
+      const controller = new AbortController();
+      state.requestController = controller;
+
+      const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+
+      try {
+        const response = await fetch(url, {
+          method: "GET",
+          mode: "cors",
+          cache: "no-store",
+          headers: { "Accept": "application/json" },
+          signal: controller.signal
+        });
+
+        if (!response.ok) {
+          if (response.status === 429) {
+            throw new Error("مصدر الأخبار طلب تقليل عدد الطلبات. انتظر قليلاً ثم أعد المحاولة.");
+          }
+          throw new Error(`مصدر الأخبار أعاد رمز HTTP ${response.status}.`);
+        }
+
+        const type = response.headers.get("content-type") || "";
+        if (!type.toLowerCase().includes("json")) {
+          throw new Error("استجابة مصدر الأخبار ليست بصيغة JSON.");
+        }
+
+        return await response.json();
+      } catch (error) {
+        if (error.name === "AbortError") {
+          throw new Error("انتهت مهلة الاتصال بمصدر الأخبار. حاول مجدداً بعد قليل.");
+        }
+        if (error instanceof TypeError) {
+          throw new Error("تعذر الوصول إلى مصدر الأخبار. قد يكون المصدر متوقفاً أو يمنع الاتصال من المتصفح.");
+        }
+        throw error;
+      } finally {
+        window.clearTimeout(timer);
+        state.requestController = null;
+      }
+    }
+
+    function buildApiURL(query, period, domain) {
+      const params = new URLSearchParams();
+      let finalQuery = query || CONFIG.defaultQuery;
+
+      if (domain) {
+        finalQuery = `(${finalQuery}) domainis:${domain}`;
+      }
+
+      params.set("query", finalQuery);
+      params.set("mode", "ArtList");
+      params.set("format", "json");
+      params.set("maxrecords", String(CONFIG.maxRecords));
+      params.set("sort", "DateDesc");
+      params.set("timespan", period || CONFIG.defaultPeriod);
+
+      return `${CONFIG.apiUrl}?${params.toString()}`;
+    }
+
+    async function loadNews(options = {}) {
+      if (state.loading) return;
+
+      state.loading = true;
+      $("#searchButton").disabled = true;
+      $("#refreshButton").disabled = true;
+      $("#loadMoreButton").classList.add("hidden");
+
+      setStatus("جارٍ الاتصال بمصدر الأخبار العالمي...");
+
+      const elapsed = Date.now() - state.lastRequestAt;
+      const waitTime = Math.max(0, CONFIG.requestGap - elapsed);
+
+      if (waitTime > 0 && !options.skipWait) {
+        await new Promise(resolve => window.setTimeout(resolve, waitTime));
+      }
+
+      try {
+        const url = buildApiURL(state.query, state.period, state.domain);
+        const data = await fetchWithTimeout(url, CONFIG.requestTimeout);
+
+        if (!data || !Array.isArray(data.articles)) {
+          throw new Error("لم يرجع المصدر قائمة مقالات صالحة. جرّب موضوعاً آخر.");
+        }
+
+        state.lastRequestAt = Date.now();
+        state.articles = uniqueArticles(data.articles);
+        state.visible = CONFIG.pageSize;
+        state.view = "feed";
+
+        writeStorage(STORAGE_KEYS.lastQuery, state.query);
+        writeStorage(STORAGE_KEYS.lastPeriod, state.period);
+
+        renderNews();
+        updateCounters();
+        updateFeedLabels();
+
+        if (state.articles.length === 0) {
+          setStatus("لم نعثر على مقالات مطابقة للفترة والبحث المحددين. جرّب توسيع الفترة أو تغيير الكلمات.", false);
+        }
+      } catch (error) {
+        console.error("News request failed:", error);
+        setStatus(error.message || "حدث خطأ غير معروف أثناء جلب الأخبار.", true, true);
+      } finally {
+        state.loading = false;
+        $("#searchButton").disabled = false;
+        $("#refreshButton").disabled = false;
+      }
+    }
+
+    /* =========================================================
+       Rendering news cards
+       ========================================================= */
+
+    function isBookmarked(articleId) {
+      return state.bookmarks.some(item => item.id === articleId);
+    }
+
+    function articleCard(article) {
+      const saved = isBookmarked(article.id);
+      const title = escapeHTML(article.title);
+      const source = escapeHTML(article.source);
+      const date = escapeHTML(relativeDate(article.date));
+      const href = escapeHTML(article.url);
+
+      return `
+        <article class="news-card">
+          <div class="news-card-top">
+            <span class="source-pill" title="${escapeHTML(article.domain)}">${source}</span>
+            <time class="news-date" title="${escapeHTML(formatDate(article.date))}">${date}</time>
+          </div>
+
+          <h3>
+            <a href="${href}" target="_blank" rel="noopener noreferrer"
+               data-open-article="${escapeHTML(article.id)}">${title}</a>
+          </h3>
+
+          <p class="news-description">
+            اقرأ التفاصيل الكاملة في الموقع الأصلي للمصدر الصحفي.
+            قد تكون لغة المقال مختلفة عن لغة واجهة المنصة.
+          </p>
+
+          <div class="news-card-footer">
+            <a href="${href}" target="_blank" rel="noopener noreferrer"
+               data-open-article="${escapeHTML(article.id)}">قراءة الخبر الأصلي ↗</a>
+
+            <div class="card-actions">
+              <button class="mini-action ${saved ? "saved" : ""}"
+                type="button" data-bookmark="${escapeHTML(article.id)}"
+                aria-label="${saved ? "إزالة من المحفوظات" : "حفظ الخبر"}"
+                title="${saved ? "إزالة من المحفوظات" : "حفظ الخبر"}">
+                ${saved ? "★" : "☆"}
+              </button>
+              <button class="mini-action" type="button"
+                data-share="${escapeHTML(article.id)}"
+                aria-label="مشاركة الخبر" title="مشاركة الخبر">↗</button>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderNews() {
+      const grid = $("#newsGrid");
+      if (!grid) return;
+
+      let articles = state.articles;
+
+      if (state.view === "saved") {
+        articles = state.bookmarks;
+      } else if (state.view === "history") {
+        articles = state.history;
+      }
+
+      if (!articles.length) {
+        const message = state.view === "saved"
+          ? "لم تحفظ أي خبر بعد. اضغط علامة النجمة على بطاقة الخبر لحفظه."
+          : state.view === "history"
+            ? "لا يوجد سجل قراءة حتى الآن."
+            : "لا توجد أخبار متاحة حالياً.";
+
+        setStatus(message, false);
+        $("#loadMoreButton").classList.add("hidden");
+        return;
+      }
+
+      const visibleArticles = articles.slice(0, state.visible);
+      grid.innerHTML = visibleArticles.map(articleCard).join("");
+
+      $("#loadMoreButton").classList.toggle("hidden", state.visible >= articles.length);
+      $("#visibleCount").textContent = String(articles.length);
+      updateCounters();
+    }
+
+    function updateFeedLabels() {
+      const title = state.view === "saved"
+        ? "الأخبار المحفوظة"
+        : state.view === "history"
+          ? "سجل القراءة"
+          : "آخر الأخبار العالمية";
+
+      $("#feedTitle").textContent = title;
+
+      const periodText = {
+        "1h": "آخر ساعة",
+        "6h": "آخر 6 ساعات",
+        "24h": "آخر 24 ساعة",
+        "3d": "آخر 3 أيام",
+        "7d": "آخر 7 أيام",
+        "30d": "آخر 30 يوماً"
+      }[state.period] || state.period;
+
+      $("#feedSubtitle").textContent = state.view === "feed"
+        ? `${state.label} · ${periodText} · تغطيات من مصادر متعددة`
+        : "المعلومات محفوظة داخل متصفحك على هذا الجهاز";
+    }
+
+    /* =========================================================
+       Bookmarks and reading history
+       ========================================================= */
+
+    function toggleBookmark(articleId) {
+      const existingIndex = state.bookmarks.findIndex(item => item.id === articleId);
+
+      if (existingIndex >= 0) {
+        state.bookmarks.splice(existingIndex, 1);
+        showToast("تمت إزالة الخبر من المحفوظات.");
+      } else {
+        const article = state.articles.find(item => item.id === articleId)
+          || state.history.find(item => item.id === articleId);
+
+        if (!article) {
+          showToast("لم نعثر على بيانات الخبر.");
+          return;
+        }
+
+        state.bookmarks.unshift(article);
+        showToast("تم حفظ الخبر على جهازك.");
+      }
+
+      saveBookmarks();
+      renderNews();
+    }
+
+    function addToHistory(articleId) {
+      const article = state.articles.find(item => item.id === articleId)
+        || state.bookmarks.find(item => item.id === articleId);
+
+      if (!article) return;
+
+      state.history = state.history.filter(item => item.id !== articleId);
+      state.history.unshift(article);
+      state.history = state.history.slice(0, 100);
+      saveHistory();
+    }
+
+    function showSaved() {
+      state.view = "saved";
+      state.visible = CONFIG.pageSize;
+      updateFeedLabels();
+      renderNews();
+      $("#feedTitle").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function showHistory() {
+      state.view = "history";
+      state.visible = CONFIG.pageSize;
+      updateFeedLabels();
+      renderNews();
+      $("#feedTitle").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function showFeed() {
+      state.view = "feed";
+      state.visible = CONFIG.pageSize;
+      updateFeedLabels();
+      renderNews();
+    }
+
+    /* =========================================================
+       Search, categories and source filters
+       ========================================================= */
+
+    function runSearch() {
+      const value = $("#searchInput").value.trim();
+
+      if (!value) {
+        showToast("اكتب كلمة أو موضوعاً للبحث.");
+        $("#searchInput").focus();
+        return;
+      }
+
+      state.query = value;
+      state.label = `نتائج البحث: ${value}`;
+      state.domain = "";
+      state.view = "feed";
+      clearActiveFilters();
+      loadNews();
+    }
+
+    function clearActiveFilters() {
+      $$(".filter-chip").forEach(button => button.classList.remove("active"));
+      $$(".source-item").forEach(button => button.classList.remove("active"));
+    }
+
+    function chooseCategory(button) {
+      clearActiveFilters();
+      button.classList.add("active");
+
+      state.query = button.dataset.query || CONFIG.defaultQuery;
+      state.label = button.dataset.label || "كل الأخبار";
+      state.domain = "";
+      state.view = "feed";
+      $("#searchInput").value = "";
+
+      loadNews();
+    }
+
+    function chooseSource(button) {
+      clearActiveFilters();
+      button.classList.add("active");
+
+      state.domain = button.dataset.domain || "";
+      state.view = "feed";
+      state.label = `مصدر ${button.textContent.trim()}`;
+      loadNews();
+    }
+
+    function changePeriod() {
+      state.period = $("#periodSelect").value;
+      state.view = "feed";
+      loadNews();
+    }
+
+    /* =========================================================
+       Sharing
+       ========================================================= */
+
+    async function shareArticle(articleId) {
+      const article = state.articles.find(item => item.id === articleId)
+        || state.bookmarks.find(item => item.id === articleId)
+        || state.history.find(item => item.id === articleId);
+
+      if (!article) return;
+
+      const shareData = {
+        title: article.title,
+        text: `${article.title} — ${article.source}`,
+        url: article.url
+      };
+
+      try {
+        if (navigator.share) {
+          await navigator.share(shareData);
+        } else if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(article.url);
+          showToast("تم نسخ رابط الخبر.");
+        } else {
+          window.prompt("انسخ رابط الخبر:", article.url);
+        }
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          showToast("تعذرت المشاركة من هذا المتصفح.");
+        }
+      }
+    }
+
+    /* =========================================================
+       Modal and settings
+       ========================================================= */
+
+    function openModal(title, contentHTML) {
+      $("#modalTitle").textContent = title;
+      $("#modalContent").innerHTML = contentHTML;
+      $("#modalBackdrop").classList.add("open");
+      $("#closeModalButton").focus();
+    }
+
+    function closeModal() {
+      $("#modalBackdrop").classList.remove("open");
+    }
+
+    function showSettings() {
+      openModal("إعدادات المنصة", `
+        <div class="settings-row">
+          <span>المظهر</span>
+          <button class="button" id="modalThemeButton">${state.theme === "dark" ? "داكن" : "فاتح"}</button>
+        </div>
+        <div class="settings-row">
+          <span>الفترة الزمنية الافتراضية</span>
+          <strong>${escapeHTML(state.period)}</strong>
+        </div>
+        <div class="settings-row">
+          <span>عدد الأخبار المحفوظة</span>
+          <strong>${state.bookmarks.length}</strong>
+        </div>
+        <div class="settings-row">
+          <span>عدد عناصر سجل القراءة</span>
+          <strong>${state.history.length}</strong>
+        </div>
+        <p>تُخزّن المفضلة وسجل القراءة محلياً في المتصفح. مسح بيانات المتصفح قد يؤدي إلى حذفها.</p>
+        <button class="button danger" id="clearAllLocalButton">حذف كل بياناتي المحلية</button>
+      `);
+
+      $("#modalThemeButton").addEventListener("click", toggleTheme);
+      $("#clearAllLocalButton").addEventListener("click", clearLocalData);
+    }
+
+    function showAbout() {
+      openModal("حول WORLD PULSE", `
+        <p>
+          WORLD PULSE واجهة لمتابعة الأخبار المنشورة على الويب.
+          تعتمد هذه النسخة على فهرس GDELT للوصول إلى روابط وعناوين المقالات.
+        </p>
+        <p>
+          المنصة ليست ناشراً للمقالات ولا تضمن شمول كل الصحف أو كل الأخبار.
+          قد تختلف التغطية حسب لغة البحث والفترة الزمنية وتوفر المصدر.
+        </p>
+        <p><a href="https://www.gdeltproject.org/" target="_blank" rel="noopener noreferrer">زيارة مشروع GDELT</a></p>
+      `);
+    }
+
+    function showPrivacy() {
+      openModal("الخصوصية والتخزين", `
+        <p>هذه النسخة لا تحتوي على نظام حسابات أو قاعدة بيانات مركزية.</p>
+        <ul>
+          <li>المفضلة وسجل القراءة محفوظان محلياً في متصفحك.</li>
+          <li>طلبات الأخبار تُرسل إلى خدمة GDELT الخارجية.</li>
+          <li>لا تعرض الصفحة عداد زوار عالمي أو متابعين وهميين.</li>
+          <li>فتح رابط الخبر ينقلك إلى موقع الناشر الأصلي.</li>
+        </ul>
+      `);
+    }
+
+    function clearLocalData() {
+      const confirmed = window.confirm("هل تريد حذف المحفوظات وسجل القراءة والإعدادات المحلية؟");
+      if (!confirmed) return;
+
+      Object.values(STORAGE_KEYS).forEach(key => {
+        try { localStorage.removeItem(key); } catch (error) { console.warn(error); }
+      });
+
+      state.bookmarks = [];
+      state.history = [];
+      state.theme = "dark";
+      applyTheme();
+      closeModal();
+      updateCounters();
+      showFeed();
+      showToast("تم حذف البيانات المحلية.");
+    }
+
+    /* =========================================================
+       Theme management
+       ========================================================= */
+
+    function applyTheme() {
+      document.body.classList.toggle("light", state.theme === "light");
+      $("#themeButton").textContent = state.theme === "dark" ? "☼" : "☾";
+      writeStorage(STORAGE_KEYS.theme, state.theme);
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === "dark" ? "light" : "dark";
+      applyTheme();
+
+      const modalTheme = $("#modalThemeButton");
+      if (modalTheme) modalTheme.textContent = state.theme === "dark" ? "داكن" : "فاتح";
+    }
+
+    /* =========================================================
+       Counters and local visit count
+       ========================================================= */
+
+    function updateCounters() {
+      $("#savedCount").textContent = String(state.bookmarks.length);
+      $("#historyCount").textContent = String(state.history.length);
+      $("#visibleCount").textContent = String(
+        state.view === "saved" ? state.bookmarks.length :
+        state.view === "history" ? state.history.length :
+        state.articles.length
+      );
+    }
+
+    function updateLocalVisits() {
+      let visits = 0;
+
+      try {
+        visits = Number(localStorage.getItem(STORAGE_KEYS.visits) || "0") + 1;
+        localStorage.setItem(STORAGE_KEYS.visits, String(visits));
+      } catch (error) {
+        visits = 1;
+      }
+
+      $("#localVisits").textContent = String(visits);
+    }
+
+    /* =========================================================
+       Event delegation
+       ========================================================= */
+
+    function handleNewsGridClick(event) {
+      const bookmarkButton = event.target.closest("[data-bookmark]");
+      if (bookmarkButton) {
+        toggleBookmark(bookmarkButton.dataset.bookmark);
+        return;
+      }
+
+      const shareButton = event.target.closest("[data-share]");
+      if (shareButton) {
+        shareArticle(shareButton.dataset.share);
+        return;
+      }
+
+      const articleLink = event.target.closest("[data-open-article]");
+      if (articleLink) {
+        addToHistory(articleLink.dataset.openArticle);
+      }
+    }
+
+    function bindEvents() {
+      $("#searchButton").addEventListener("click", runSearch);
+      $("#refreshButton").addEventListener("click", () => loadNews());
+      $("#periodSelect").addEventListener("change", changePeriod);
+      $("#themeButton").addEventListener("click", toggleTheme);
+      $("#savedButton").addEventListener("click", showSaved);
+      $("#savedSideButton").addEventListener("click", showSaved);
+      $("#historyButton").addEventListener("click", showHistory);
+      $("#settingsButton").addEventListener("click", showSettings);
+      $("#closeModalButton").addEventListener("click", closeModal);
+
+      $("#modalBackdrop").addEventListener("click", event => {
+        if (event.target === $("#modalBackdrop")) closeModal();
+      });
+
+      $("#categoryFilters").addEventListener("click", event => {
+        const button = event.target.closest(".filter-chip");
+        if (button) chooseCategory(button);
+      });
+
+      $("#sourceList").addEventListener("click", event => {
+        const button = event.target.closest("[data-domain]");
+        if (button) chooseSource(button);
+      });
+
+      $("#newsGrid").addEventListener("click", handleNewsGridClick);
+
+      $("#loadMoreButton").addEventListener("click", () => {
+        state.visible += CONFIG.pageSize;
+        renderNews();
+      });
+
+      $("#clearHistoryButton").addEventListener("click", () => {
+        if (!window.confirm("هل تريد مسح سجل القراءة؟")) return;
+        state.history = [];
+        saveHistory();
+        if (state.view === "history") renderNews();
+        showToast("تم مسح سجل القراءة.");
+      });
+
+      $("#searchInput").addEventListener("keydown", event => {
+        if (event.key === "Enter") runSearch();
+      });
+
+      $("#aboutLink").addEventListener("click", event => {
+        event.preventDefault();
+        showAbout();
+      });
+
+      $("#privacyLink").addEventListener("click", event => {
+        event.preventDefault();
+        showPrivacy();
+      });
+
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape") closeModal();
+      });
+    }
+
+    /* =========================================================
+       Initialization
+       ========================================================= */
+
+    function initializeUI() {
+      $("#currentYear").textContent = String(new Date().getFullYear());
+      $("#periodSelect").value = state.period;
+      $("#searchInput").value = "";
+      applyTheme();
+      updateLocalVisits();
+      updateCounters();
+      updateFeedLabels();
+    }
+
+    function initializeApplication() {
+      loadPersistentState();
+      initializeUI();
+      bindEvents();
+      loadNews({ skipWait: true });
+    }
+
+    document.addEventListener("DOMContentLoaded", initializeApplication);
+  </script>
+
+  <!--
+  =============================================================
+  MAINTENANCE GUIDE
+  =============================================================
+
+  1. NEWS DATA
+     The application currently queries the GDELT DOC API.
+     The API is external and may be unavailable temporarily.
+     The interface deliberately reports failures instead of
+     presenting fabricated headlines.
+
+  2. SEARCH
+     Search uses the query parameter supplied by the visitor.
+     Category buttons supply pre-defined search expressions.
+     Source buttons append a domain restriction.
+     The period selector controls the requested time span.
+
+  3. ARTICLE LINKS
+     Each card opens the publisher's original article in a new
+     browser tab. The page does not copy full article content.
+
+  4. BOOKMARKS
+     Bookmarks are stored in localStorage on the current device.
+     They are not synchronized between different browsers or
+     devices. A backend service is required for synchronization.
+
+  5. HISTORY
+     The history list stores up to one hundred opened article
+     links. The history is local to this browser profile.
+
+  6. VISITOR COUNTS
+     The displayed visit value is local to this browser only.
+     A real global visitor counter requires an analytics service
+     or a backend database. Do not treat local values as global.
+
+  7. USER ACCOUNTS
+     This static HTML file does not create secure user accounts.
+     Authentication requires a trusted backend or identity
+     provider. Never store passwords in localStorage.
+
+  8. DEPLOYMENT
+     Upload this file to a public GitHub repository.
+     Rename the file to index.html.
+     In repository Settings, open Pages.
+     Select deployment from a branch.
+     Select the main branch and the root folder.
+     Save and wait for deployment to finish.
+
+  9. DEBUGGING
+     If headlines do not load, check:
+       - The device has an active internet connection.
+       - The GDELT service is reachable.
+       - The browser allows the cross-origin request.
+       - The selected query and time range return results.
+       - The browser console does not show a blocked request.
+
+  10. SECURITY
+      Article URLs are validated before rendering.
+      Text content is escaped before being inserted into HTML.
+      External links use noopener and noreferrer.
+      No user-supplied script is evaluated.
+
+  11. ACCESSIBILITY
+      Buttons have accessible names.
+      Search input has a label.
+      Modal dialog has dialog semantics.
+      Keyboard Escape closes the modal.
+      Reduced-motion preferences are respected.
+
+  12. RESPONSIVE LAYOUT
+      The desktop layout uses a news grid and sidebar.
+      Medium screens collapse the sidebar below the feed.
+      Small screens use a single-column news list.
+      Controls remain touch-friendly on mobile.
+
+  13. LIMITATIONS
+      GDELT is an index, not a guarantee of complete coverage.
+      Some publishers may not be indexed for every query.
+      Some articles may be removed or region-restricted.
+      The source name is derived from the article domain.
+      The interface does not claim to verify article accuracy.
+
+  14. EXTENDING THE PROJECT
+      Add a server endpoint for caching and rate limiting.
+      Add a database for cross-device user preferences.
+      Add authentication through a managed identity provider.
+      Add server-side analytics for real visitor counts.
+      Add a moderation workflow before publishing summaries.
+      Add language-specific queries for broader coverage.
+
+  15. API REQUEST BEHAVIOR
+      Requests are separated by a delay to reduce repeated calls.
+      Each request has a timeout.
+      The request is cancelled if its timeout is reached.
+      HTTP errors are converted into readable messages.
+      Empty result sets are treated as a valid search outcome.
+
+  16. STORAGE BEHAVIOR
+      Storage reads are guarded against invalid JSON.
+      Storage writes are guarded against quota failures.
+      Saved items are deduplicated by canonical article URL.
+      History entries are deduplicated and capped at one hundred.
+
+  17. DESIGN TOKENS
+      Main background, panels, text, muted text, borders,
+      accent colors, radii and shadows are defined in :root.
+      The light theme overrides the same variables on body.light.
+      Responsive breakpoints are defined near the end of CSS.
+
+  18. TEST CHECKLIST
+      - Load the site on desktop.
+      - Load the site on a mobile browser.
+      - Search for a common topic.
+      - Switch the time period.
+      - Select a category.
+      - Select a publisher domain.
+      - Save an article.
+      - Reload and confirm the bookmark remains.
+      - Open an article and confirm it appears in history.
+      - Switch theme and reload.
+      - Simulate an unavailable network.
+      - Confirm the page displays a readable error.
+      - Confirm no fake headlines are inserted.
+
+  19. PRIVACY
+      Local browser storage remains on the current browser profile.
+      Clearing browser data may erase the saved items.
+      External requests disclose query terms to the data provider.
+      The privacy dialog describes these behaviors in the UI.
+
+  20. PROJECT PRINCIPLE
+      A headline is shown only when it comes from the data source.
+      A link is shown only after URL validation.
+      A local counter is labeled as local.
+      A failed request is reported as a failed request.
+      This is preferable to inventing data or claiming success.
+
+  =============================================================
+  END OF MAINTENANCE GUIDE
+  =============================================================
+  -->
+
 </body>
 </html>
